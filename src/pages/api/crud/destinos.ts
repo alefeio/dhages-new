@@ -1,9 +1,9 @@
+import { requireAdminApi } from "../../../lib/adminApi";
 // pages/api/crud/destinos.ts
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { Destino } from 'types'; // Certifique-se de que a tipagem está correta
 
-const prisma = new PrismaClient();
 
 // Função utilitária para criar slugs únicos
 function slugify(text: string): string {
@@ -19,6 +19,8 @@ function slugify(text: string): string {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    if (req.method !== 'GET' && !(await requireAdminApi(req, res))) return;
   try {
     const { method } = req;
 
@@ -201,7 +203,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('API Error:', error);
     return res.status(500).json({ success: false, message: 'Erro interno do servidor.', error: (error as Error).message });
-  } finally {
-    await prisma.$disconnect();
-  }
+    }
 }

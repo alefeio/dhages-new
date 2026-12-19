@@ -1,3 +1,5 @@
+import prisma from "../../../../lib/prisma";
+import { setPrivateNoStore } from "../../../lib/publicCache";
 // pages/share/[destinoSlug]/[pacoteSlug].tsx
 
 import Head from 'next/head';
@@ -19,21 +21,12 @@ export const getServerSideProps: GetServerSideProps<ShareProps> = async (
     pacoteSlug: string;
   };
 
-  const API_URL = process.env.NEXT_PUBLIC_VERCEL_URL
-    ? `${process.env.NEXT_PUBLIC_VERCEL_URL}/api/crud/destinos`
-    : 'http://localhost:3000/api/crud/destinos';
-
+  setPrivateNoStore(context.res);
   try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error(`Failed to fetch destinos: Status ${res.status}`);
-
-    const data = await res.json();
-    const destinos: Destino[] = data.destinos;
-
-    const currentDestino = destinos.find(d => d.slug === destinoSlug);
-    if (!currentDestino) return { notFound: true };
-
-    const pacote = currentDestino.pacotes.find(p => p.slug === pacoteSlug);
+    const pacote = await prisma.pacote.findFirst({
+      where: { slug: pacoteSlug, destino: { slug: destinoSlug } },
+      include: { fotos: true, dates: { orderBy: { saida: "asc" } }, destino: { select: { title: true } } },
+    });
     if (!pacote) return { notFound: true };
 
     const host = context.req.headers.host;
@@ -42,14 +35,14 @@ export const getServerSideProps: GetServerSideProps<ShareProps> = async (
 
     return {
       props: {
-        pacote,
-        destinoTitle: currentDestino.title,
+        pacote: JSON.parse(JSON.stringify(pacote)),
+        destinoTitle: pacote.destino.title,
         shareUrl,
       },
     };
   } catch (error) {
     console.error('Error fetching data for share page:', error);
-    return { notFound: true };
+    throw error;
   }
 };
 

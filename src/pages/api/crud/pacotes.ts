@@ -1,10 +1,11 @@
+import { requireAdminApi } from "../../../lib/adminApi";
 // pages/api/crud/pacotes.ts
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const prisma = new PrismaClient();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    if (!(await requireAdminApi(req, res))) return;
   try {
     const { method } = req;
 
@@ -28,7 +29,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('API Error:', error);
     return res.status(500).json({ success: false, message: 'Erro interno do servidor.', error: (error as Error).message });
-  } finally {
-    await prisma.$disconnect();
-  }
+    }
 }

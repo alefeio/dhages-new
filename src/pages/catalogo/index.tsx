@@ -1,6 +1,7 @@
+import { setPrivateNoStore, setPublicContentCache } from "../../lib/publicCache";
 // src/pages/catalogo/index.tsx
 
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../lib/prisma";
 import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Script from 'next/script';
@@ -9,7 +10,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { Destino, Pacote, PacoteDate, PacoteMidia } from '../../types'; // Importe PacoteMidia
 import Catalog from '../../components/Catalog';
 
-const prisma = new PrismaClient();
 
 interface CatalogPageProps {
     destinos: Destino[];
@@ -28,7 +28,8 @@ function slugify(text: string): string {
         .replace(/-+$/, '');
 }
 
-export const getServerSideProps: GetServerSideProps<CatalogPageProps> = async () => {
+export const getServerSideProps: GetServerSideProps<CatalogPageProps> = async ({ res }) => {
+    setPrivateNoStore(res);
     try {
         const destinosRaw = await prisma.destino.findMany({
             orderBy: { title: 'asc' },
@@ -67,11 +68,11 @@ export const getServerSideProps: GetServerSideProps<CatalogPageProps> = async ()
             })),
         }));
 
-        return {
-            props: {
+        const props = {
                 destinos: JSON.parse(JSON.stringify(destinos)),
-            },
         };
+        setPublicContentCache(res);
+        return { props };
     } catch (error) {
         console.error('Erro ao buscar destinos do banco de dados:', error);
         return {
@@ -79,8 +80,6 @@ export const getServerSideProps: GetServerSideProps<CatalogPageProps> = async ()
                 destinos: [],
             },
         };
-    } finally {
-        await prisma.$disconnect();
     }
 };
 

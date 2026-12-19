@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { FaChevronLeft, FaChevronRight, FaWhatsapp, FaShareAlt, FaHeart, FaTimes, FaGlobe } from "react-icons/fa";
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 import { Destino, MenuItem, Pacote } from '../../../types';
 import { richTextToHtml } from '../../../utils/richTextToHtml';
 import { format } from 'date-fns';
@@ -13,7 +13,6 @@ import Link from 'next/link';
 import { MenuInterno as MenuComponent } from 'components/MenuInterno';
 import Footer from 'components/Footer';
 
-const prisma = new PrismaClient();
 
 interface PacotePageProps {
     pacote: Pacote;
@@ -499,38 +498,12 @@ export default function PacotePage({ pacote, menu }: PacotePageProps) {
     );
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-    try {
-        const pacotes = await prisma.pacote.findMany({
-            select: {
-                slug: true,
-                destino: {
-                    select: { id: true },
-                },
-            },
-        });
-
-        const paths = pacotes.map(pacote => ({
-            params: {
-                destinoId: `norte-${pacote.destino.id}`,
-                pacoteSlug: pacote.slug,
-            },
-        }));
-
-        return { paths, fallback: 'blocking' };
-    } catch (error) {
-        console.error('Erro ao buscar pacotes no build (getStaticPaths):', error);
-        // Retorna sem quebrar o build
-        return { paths: [], fallback: 'blocking' };
-    }
-};
+// Generate requested routes on demand; do not read every package at each build.
+export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps = async ({ params }) => {
   try {
     const { destinoId, pacoteSlug } = params as { destinoId: string; pacoteSlug: string };
-
-    const [menus] = await Promise.all([prisma.menu.findMany()]);
-    const menu: any | null = menus.length > 0 ? menus[0] : null;
 
     const pacote = await prisma.pacote.findUnique({
       where: { slug: pacoteSlug },
@@ -542,6 +515,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     });
 
     if (!pacote) return { notFound: true };
+    const menu = await prisma.menu.findFirst({ orderBy: { id: 'asc' } });
 
     const serializedPacote = {
       ...pacote,
@@ -569,11 +543,11 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     };
 
     return {
-      props: { pacote: serializedPacote, menu },
+      props: { pacote: JSON.parse(JSON.stringify(serializedPacote)), menu: JSON.parse(JSON.stringify(menu)) },
       revalidate: 60,
     };
   } catch (error) {
     console.error('Erro em getStaticProps:', error);
-    return { notFound: true, revalidate: 60 };
+    throw error;
   }
 };

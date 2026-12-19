@@ -1,9 +1,8 @@
 // src/pages/api/stats/pacote-like.ts
 
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 
-const prisma = new PrismaClient();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'PATCH') {
@@ -27,7 +26,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } catch (error) {
         console.error('Erro ao curtir pacote:', error);
         res.status(500).json({ message: 'Erro ao processar a requisição.' });
-    } finally {
-        await prisma.$disconnect();
     }
 }

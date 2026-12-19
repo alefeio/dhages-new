@@ -1,8 +1,11 @@
+import { requireAdminApi } from "../../../lib/adminApi";
 // src/pages/api/crud/gallery.ts
 import { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../../lib/prisma";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    if (req.method !== 'GET' && !(await requireAdminApi(req, res))) return;
   // Lógica para lidar com a requisição GET
   if (req.method === 'GET') {
     try {

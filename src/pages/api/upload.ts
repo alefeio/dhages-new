@@ -1,3 +1,4 @@
+import { requireAdminApi } from "../../lib/adminApi";
 // src/pages/api/upload.ts
 
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -38,6 +39,7 @@ export const config = {
 };
 
 export default async function upload(req: NextApiRequest, res: NextApiResponse) {
+    if (!(await requireAdminApi(req, res))) return;
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Método não permitido' });
   }

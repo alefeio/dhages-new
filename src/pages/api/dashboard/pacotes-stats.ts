@@ -1,8 +1,8 @@
+import { requireAdminApi } from "../../../lib/adminApi";
 // pages/api/dashboard/pacotes-stats.ts
-import { PrismaClient } from "@prisma/client";
+import prisma from "../../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-const prisma = new PrismaClient();
 
 // Mapear dados do pacote para o formato do frontend
 function mapPackageStats(packages: any[]) {
@@ -27,34 +27,40 @@ function mapDateStats(dates: any[]) {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    if (!(await requireAdminApi(req, res))) return;
   try {
     if (req.method !== "GET") {
       res.setHeader("Allow", ["GET"]);
       return res.status(405).end(`Método ${req.method} não permitido`);
     }
 
+    const selectStats = { id: true, title: true, view: true, like: true, whatsapp: true, shared: true } as const;
     // --- Pacotes mais visualizados ---
     const topViewedPackagesRaw = await prisma.pacote.findMany({
       orderBy: { view: "desc" },
       take: 8,
+      select: selectStats,
     });
 
     // --- Pacotes mais curtidos ---
     const topLikedPackagesRaw = await prisma.pacote.findMany({
       orderBy: { like: "desc" },
       take: 8,
+      select: selectStats,
     });
 
     // --- Pacotes mais clicados em WhatsApp ---
     const topWhatsAppClickedPackagesRaw = await prisma.pacote.findMany({
       orderBy: { whatsapp: "desc" },
       take: 8,
+      select: selectStats,
     });
 
     // --- Pacotes mais clicados em Compartilhar ---
     const topSharedPackagesRaw = await prisma.pacote.findMany({
       orderBy: { shared: "desc" },
       take: 8,
+      select: selectStats,
     });
 
     // --- Datas mais clicadas em WhatsApp (mais informações) ---
@@ -96,7 +102,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error("Erro ao buscar estatísticas dos pacotes:", error);
     return res.status(500).json({ success: false, message: "Erro ao buscar estatísticas." });
-  } finally {
-    await prisma.$disconnect();
-  }
+    }
 }
