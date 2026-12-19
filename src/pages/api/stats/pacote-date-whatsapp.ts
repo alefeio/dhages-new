@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'PATCH') {
@@ -12,7 +13,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(400).json({ message: 'ID do pacote e data de saída são necessários.' });
     }
 
-    const prisma = new PrismaClient();
 
     try {
         const updatedPacoteDate = await prisma.pacoteDate.update({
@@ -43,7 +43,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
         console.error('Erro na API de mais informações:', e);
         return res.status(500).json({ message: 'Erro interno do servidor.' });
-    } finally {
-        await prisma.$disconnect();
     }
 }

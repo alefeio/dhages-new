@@ -1,8 +1,7 @@
 // pages/api/search/availability.ts
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const prisma = new PrismaClient();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -43,7 +42,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('Search API Error:', error);
     return res.status(500).json({ success: false, message: 'Erro ao buscar disponibilidades.' });
-  } finally {
-    await prisma.$disconnect();
-  }
+    }
 }

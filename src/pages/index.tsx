@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { setPrivateNoStore, setPublicContentCache } from "../lib/publicCache";
+import prisma from "../../lib/prisma";
 import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Script from 'next/script';
@@ -36,13 +37,13 @@ function slugify(text: string): string {
         .replace(/-+$/, '');
 }
 
-const prisma = new PrismaClient();
 
-export const getServerSideProps: GetServerSideProps<HomePagePropsExtended> = async () => {
+export const getServerSideProps: GetServerSideProps<HomePagePropsExtended> = async ({ res }) => {
+    setPrivateNoStore(res);
     try {
-        const [banners, menus, testimonials, faqs, destinos, galleries] = await Promise.all([
+        const [banners, menu, testimonials, faqs, destinos, galleries] = await Promise.all([
             prisma.banner.findMany(),
-            prisma.menu.findMany(),
+            prisma.menu.findFirst({ orderBy: { id: "asc" } }),
             prisma.testimonial.findMany({ orderBy: { createdAt: 'desc' } }),
             prisma.fAQ.findMany({ orderBy: { pergunta: 'asc' } }),
             prisma.destino.findMany({
@@ -66,18 +67,17 @@ export const getServerSideProps: GetServerSideProps<HomePagePropsExtended> = asy
             slug: slugify(gallery.title)
         }));
 
-        const menu: any | null = menus.length > 0 ? menus[0] : null;
 
-        return {
-            props: {
+        const props = {
                 banners: JSON.parse(JSON.stringify(banners)),
                 menu: JSON.parse(JSON.stringify(menu)),
                 testimonials: JSON.parse(JSON.stringify(testimonials)),
                 faqs: JSON.parse(JSON.stringify(faqs)),
                 destinos: JSON.parse(JSON.stringify(destinosComSlugs)),
                 galleries: JSON.parse(JSON.stringify(galleriesWithSlugs)),
-            },
         };
+        setPublicContentCache(res);
+        return { props };
     } catch (error) {
         console.error("Erro ao buscar dados do banco de dados:", error);
         return {
@@ -90,8 +90,6 @@ export const getServerSideProps: GetServerSideProps<HomePagePropsExtended> = asy
                 galleries: [],
             },
         };
-    } finally {
-        await prisma.$disconnect();
     }
 };
 

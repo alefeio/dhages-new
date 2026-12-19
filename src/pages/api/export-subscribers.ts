@@ -1,7 +1,7 @@
+import { requireAdminApi } from "../../lib/adminApi";
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import prisma from "../../../lib/prisma";
 
-const prisma = new PrismaClient();
 
 // Função utilitária para tentar separar o nome completo em Primeiro e Último Nome
 const splitName = (fullName: string): { firstName: string, lastName: string } => {
@@ -40,6 +40,7 @@ const formatPhoneForExport = (phone: string | null): string => {
 
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    if (!(await requireAdminApi(req, res))) return;
     if (req.method !== 'GET') {
         return res.status(405).json({ message: 'Método não permitido. Use GET para exportar.' });
     }
@@ -93,7 +94,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } catch (error) {
         console.error('Erro ao gerar CSV de subscribers:', error);
         return res.status(500).json({ message: 'Erro interno ao processar a exportação.', error: (error as Error).message });
-    } finally {
-        await prisma.$disconnect();
     }
 }

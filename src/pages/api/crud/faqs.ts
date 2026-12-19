@@ -1,9 +1,10 @@
-import { PrismaClient } from '@prisma/client';
+import { requireAdminApi } from "../../../lib/adminApi";
+import prisma from "../../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const prisma = new PrismaClient();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    if (!(await requireAdminApi(req, res))) return;
   if (req.method === 'POST') {
     // Lógica para criar uma nova FAQ
     const { pergunta, resposta } = req.body;
